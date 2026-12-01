@@ -7,6 +7,10 @@
 	width: 120px;
 }
 
+.post-type-crmm_trim_profile .wp-list-table td.column-title .row-actions {
+	position: static;
+}
+
 .crmm-admin-thumb {
 	box-sizing: border-box;
 	display: inline-flex;
