@@ -245,7 +245,9 @@ final class CRMM_Trim_Admin_List {
 		if ( CRMM_Trim_Post_Type::POST_TYPE !== $post->post_type ) {
 			return $actions;
 		}
-		if ( ! CRMM_Trim_Number_Registry::for_post( $post->ID ) && current_user_can( CRMM_Trim_Capabilities::ASSIGN_NUMBERS ) ) {
+		if ( isset( $actions['edit'] ) && CRMM_Trim_Profile_Editor::available() ) {
+			$actions['edit'] = '<a href="' . esc_url( CRMM_Trim_Profile_Editor::url( $post->ID ) ) . '">' . esc_html__( 'Edit profile', 'crmm-trim-catalog' ) . '</a>';
+		} elseif ( isset( $actions['edit'] ) && ! CRMM_Trim_Number_Registry::for_post( $post->ID ) && current_user_can( CRMM_Trim_Capabilities::ASSIGN_NUMBERS ) ) {
 			$actions['crmm_assign'] = '<a href="' . esc_url( get_edit_post_link( $post->ID ) . '#crmm-trim-number-registry' ) . '">' . esc_html__( 'Assign Number', 'crmm-trim-catalog' ) . '</a>';
 		}
 		return $actions;

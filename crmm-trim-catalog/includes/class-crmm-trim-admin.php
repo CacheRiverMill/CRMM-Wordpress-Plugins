@@ -27,7 +27,11 @@ final class CRMM_Trim_Admin {
 	}
 
 	public static function render_number_meta_box( WP_Post $post ): void {
-		$part_number = CRMM_Trim_Number_Registry::for_post( $post->ID );
+		self::render_number_panel( $post, true );
+	}
+
+	public static function render_number_panel( ?WP_Post $post, bool $allow_manual_assignment ): void {
+		$part_number = $post ? CRMM_Trim_Number_Registry::for_post( $post->ID ) : '';
 
 		if ( $part_number ) {
 			echo '<p><strong>' . esc_html( $part_number ) . '</strong></p>';
@@ -42,7 +46,7 @@ final class CRMM_Trim_Admin {
 
 		echo '<p>' . esc_html__( 'Select a category and profile type to preview the expected number. The permanent number is reserved automatically when the profile is saved.', 'crmm-trim-catalog' ) . '</p>';
 		echo '<p id="crmm-expected-number" class="description">' . esc_html__( 'Select a category and profile type to preview the expected next number.', 'crmm-trim-catalog' ) . '</p>';
-		if ( 'auto-draft' !== $post->post_status ) {
+		if ( $allow_manual_assignment && $post && 'auto-draft' !== $post->post_status ) {
 			echo '<button type="button" class="button button-secondary" id="crmm-assign-number" data-post-id="' . esc_attr( (string) $post->ID ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'crmm_assign_trim_number_' . $post->ID ) ) . '" data-action-url="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . esc_html__( 'Assign Without Saving Again', 'crmm-trim-catalog' ) . '</button>';
 		}
 	}
@@ -172,6 +176,10 @@ final class CRMM_Trim_Admin {
 			return;
 		}
 
+		self::enqueue_classification( (int) get_the_ID() );
+	}
+
+	public static function enqueue_classification( int $post_id ): void {
 		$category_codes = array();
 		$category_terms = get_terms( array( 'taxonomy' => CRMM_Trim_Taxonomies::CATEGORY_TAXONOMY, 'hide_empty' => false ) );
 		foreach ( is_wp_error( $category_terms ) ? array() : $category_terms as $term ) {
@@ -193,8 +201,8 @@ final class CRMM_Trim_Admin {
 			array(
 				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
 				'nonce'         => wp_create_nonce( 'crmm_preview_trim_number' ),
-				'postId'        => get_the_ID(),
-				'assignedNumber' => CRMM_Trim_Number_Registry::for_post( (int) get_the_ID() ),
+				'postId'        => $post_id,
+				'assignedNumber' => $post_id ? CRMM_Trim_Number_Registry::for_post( $post_id ) : '',
 				'assignedLabel' => __( 'Permanent part number:', 'crmm-trim-catalog' ),
 				'categoryCodes' => $category_codes,
 				'subtypes'      => $subtypes,

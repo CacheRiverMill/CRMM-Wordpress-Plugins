@@ -1,0 +1,179 @@
+.crmm-profile-editor {
+	--profile-border: #dcdcde;
+	--profile-muted: #50575e;
+	max-width: 1420px;
+}
+
+.crmm-profile-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+}
+
+.crmm-profile-header h1 {
+	padding: 0;
+	font-size: 28px;
+	line-height: 1.3;
+}
+
+.crmm-profile-status {
+	padding: 2px 10px;
+	border: 1px solid var(--profile-border);
+	border-radius: 20px;
+	background: #fff;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.crmm-profile-record {
+	margin: 4px 0 0;
+	color: var(--profile-muted);
+	font-weight: 600;
+}
+
+.crmm-profile-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(245px, 300px);
+	align-items: start;
+	gap: 20px;
+	margin-top: 20px;
+}
+
+.crmm-profile-main,
+.crmm-profile-sidebar {
+	display: grid;
+	min-width: 0;
+	gap: 16px;
+}
+
+.crmm-profile-card {
+	min-width: 0;
+	border: 1px solid var(--profile-border);
+	border-radius: 6px;
+	background: #fff;
+}
+
+.crmm-profile-card h2 {
+	margin: 0;
+	padding: 13px 16px;
+	border-bottom: 1px solid var(--profile-border);
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.crmm-profile-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.crmm-profile-fields > .acf-field {
+	min-width: 0;
+	padding: 13px 16px;
+	border-top: 0;
+}
+
+.crmm-profile-fields > .acf-field-textarea,
+.crmm-profile-fields > [data-key="field_crmm_part_number"] {
+	grid-column: 1 / -1;
+}
+
+.crmm-profile-fields .acf-image-uploader .image-wrap img {
+	max-height: 130px;
+	object-fit: contain;
+}
+
+.crmm-profile-actions-body,
+.crmm-profile-details-fields {
+	padding: 14px 16px;
+}
+
+.crmm-profile-actions-body {
+	display: grid;
+	justify-items: start;
+	gap: 9px;
+}
+
+.crmm-profile-actions-body > p {
+	margin: 0;
+	color: var(--profile-muted);
+}
+
+.crmm-profile-panel > :not(h2) {
+	margin-right: 16px;
+	margin-left: 16px;
+}
+
+.crmm-profile-panel details {
+	margin-bottom: 14px;
+}
+
+.crmm-profile-panel .crmm-readiness-checks li {
+	margin-bottom: 10px;
+}
+
+.crmm-profile-panel .crmm-readiness-checks li > p {
+	margin: 2px 0 0;
+	color: var(--profile-muted);
+}
+
+.crmm-profile-panel .is-ready > strong {
+	color: #006b3e;
+}
+
+.crmm-profile-panel .is-blocked > strong {
+	color: #9d2b13;
+}
+
+.crmm-profile-details-fields > label,
+.crmm-field-label {
+	display: block;
+	margin: 12px 0 4px;
+	font-weight: 600;
+}
+
+.crmm-profile-details-fields > label:first-child {
+	margin-top: 0;
+}
+
+.crmm-profile-details-fields > input[type="text"],
+.crmm-profile-details-fields > textarea {
+	width: 100%;
+}
+
+.crmm-profile-details-fields > .description {
+	margin: 4px 0 8px;
+}
+
+.crmm-featured-preview img {
+	width: auto;
+	max-width: 100%;
+	max-height: 130px;
+	margin-bottom: 8px;
+	object-fit: contain;
+}
+
+.crmm-profile-sidebar .crmm-profile-advanced {
+	justify-self: start;
+}
+
+.crmm-profile-mobile-jump {
+	display: none;
+}
+
+@media (max-width: 1050px) {
+	.crmm-profile-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.crmm-profile-mobile-jump {
+		display: inline-block;
+		margin-top: 8px;
+	}
+}
+
+@media (max-width: 520px) {
+	.crmm-profile-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

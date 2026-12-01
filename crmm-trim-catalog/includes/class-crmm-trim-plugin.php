@@ -25,6 +25,7 @@ final class CRMM_Trim_Plugin {
 		CRMM_Trim_Fields::boot();
 		CRMM_Trim_Admin::boot();
 		CRMM_Trim_Admin_List::boot();
+		CRMM_Trim_Profile_Editor::boot();
 		CRMM_Trim_Integrity::boot();
 		CRMM_Trim_Readiness::boot();
 		CRMM_Trim_Notifications::boot();
