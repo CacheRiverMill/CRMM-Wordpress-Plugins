@@ -97,6 +97,38 @@ function run_case( $name, $fn ) { reset_case(); $fn(); echo "PASS $name\n"; }
 function validate_form() { do_action( 'acf/validate_save_post' ); return $GLOBALS['errors']; }
 function preview() { try { CRMM_Trim_Admin::preview_number(); } catch ( Json_Response $r ) { return $r; } throw new RuntimeException( 'No JSON response' ); }
 
+run_case( 'crown diagonal is an optional shop measurement for BD, CM and CV only', function () {
+ $key = 'field_crmm_crown_moulding_diagonal';
+ $field = $GLOBALS['fields'][ $key ];
+ check( $field['type'] === 'number' && $field['append'] === 'in' && empty( $field['required'] ), 'Incorrect measurement definition' );
+ foreach ( array( '1-BD-1001', '1-CM-1001', '1-CV-1001', '1-NM-1001', '1-PR-1001', '4-CR-1001' ) as $index => $number ) {
+  $GLOBALS['meta'][309]['_crmm_part_number'] = $number;
+  check( ( false !== apply_filters( 'acf/prepare_field/key=' . $key, $field ) ) === ( $index < 3 ), 'Wrong field visibility for ' . $number );
+  check( apply_filters( 'acf/pre_update_value', null, '2.125', 309, $field ) === ( $index < 3 ? null : false ), 'Wrong save eligibility for ' . $number );
+ }
+ $GLOBALS['meta'][309]['_crmm_part_number'] = '1-CM-1001';
+ foreach ( array( '0', '-1', 'NaN', '1e999', array( '2' ) ) as $bad ) {
+  check( false === apply_filters( 'acf/pre_update_value', null, $bad, 309, $field ), 'Invalid diagonal accepted' );
+ }
+ check( null === apply_filters( 'acf/pre_update_value', null, '', 309, $field ), 'Optional field cannot be cleared' );
+ $GLOBALS['allowed'] = false;
+ check( false === apply_filters( 'acf/prepare_field/key=' . $key, $field ), 'Shop permissions were bypassed on display' );
+ check( false === apply_filters( 'acf/pre_update_value', null, '2.125', 309, $field ), 'Shop permissions were bypassed on save' );
+} );
+run_case( 'a first save can store the diagonal after its eligible classification is saved', function () {
+ reset_case( false );
+ $key = 'field_crmm_crown_moulding_diagonal';
+ $field = $GLOBALS['fields'][ $key ];
+ check( str_contains( apply_filters( 'acf/prepare_field/key=' . $key, $field )['wrapper']['class'], 'crmm-diagonal-for-unassigned' ), 'Missing interactive field marker' );
+ check( false === apply_filters( 'acf/pre_update_value', null, '2.125', 309, $field ), 'Non-crown draft accepted the diagonal' );
+ $GLOBALS['term_meta'][1] = array( 'crmm_category_code' => '1' );
+ $GLOBALS['terms'][309] = array( 'crmm_trim_category' => array( 1 ), 'crmm_trim_subtype' => array( 10 ) );
+ check( null === apply_filters( 'acf/pre_update_value', null, '2.125', 309, $field ), 'Eligible first save rejected the diagonal' );
+ $_POST['acf'] = array( $key => '2.125', 'field_crmm_trim_category' => '1', 'field_crmm_trim_subtype' => '10' );
+ CRMM_Trim_Fields::save_crown_diagonal_after_classification();
+ check( array_key_last( $_POST['acf'] ) === $key && $_POST['acf'][ $key ] === '2.125', 'The diagonal could be written before the new classification' );
+} );
+
 run_case( 'locked controls remain disabled; raw field definitions remain required', function () {
  foreach ( array( 'field_crmm_trim_category', 'field_crmm_trim_subtype' ) as $key ) {
   $f = $GLOBALS['fields'][ $key ]; $locked = CRMM_Trim_Fields::lock_numbered_classification( $f );

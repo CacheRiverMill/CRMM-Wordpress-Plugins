@@ -6,10 +6,10 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(process.env.PLUGIN_ROOT || path.join(__dirname, '../crmm-trim-catalog'), 'assets/js/admin-classification.js'), 'utf8');
 
 // Exercise the actual editor script with controllable jQuery requests and editor state.
-function editor({ assigned = '', field = assigned, category = '4', subtype = 'CR', title = assigned } = {}) {
+function editor({ assigned = '', field = assigned, category = '4', subtype = 'CR', title = assigned, diagonal = false } = {}) {
  const values = { category, subtype, number: field, title, target: '' };
  const requests = [], handlers = {}, edits = [];
- const config = { assignedNumber: assigned, assignedLabel: 'Permanent part number:', previewLabel: 'Expected next number (not reserved):', postId: 309, categoryCodes: { 4: '4', 1: '1' }, subtypes: { CR: { code: 'CR', category: '4' }, FP: { code: 'FP', category: '4' }, CM: { code: 'CM', category: '1' } } };
+ const config = { assignedNumber: assigned, assignedLabel: 'Permanent part number:', previewLabel: 'Expected next number (not reserved):', postId: 309, categoryCodes: { 4: '4', 1: '1' }, diagonalSubtypes: ['BD', 'CM', 'CV'], subtypes: { CR: { code: 'CR', category: '4' }, FP: { code: 'FP', category: '4' }, CM: { code: 'CM', category: '1' }, BD: { code: 'BD', category: '1' }, CV: { code: 'CV', category: '1' }, NM: { code: 'NM', category: '1' } } };
  function control(key) {
   return {
    length: 1,
@@ -23,6 +23,11 @@ function editor({ assigned = '', field = assigned, category = '4', subtype = 'CR
  function $(selector) {
   if (typeof selector === 'function') { selector(); return; }
   if (selector === document) return { on(event, selector, fn) { handlers[selector.includes('trim_category') ? 'category' : selector.includes('trim_subtype') ? 'subtype' : 'assign'] = fn; } };
+  if (selector === '.crmm-diagonal-for-unassigned') return {
+   length: Number(diagonal),
+   prop(key, value) { values[key] = value; return this; },
+   find() { return this; },
+  };
   const key = selector.includes('trim_category') ? 'category' : selector.includes('trim_subtype') ? 'subtype' : selector.includes('part_number') ? 'number' : selector === '#title' ? 'title' : 'target';
   return control(key);
  }
@@ -34,6 +39,20 @@ function editor({ assigned = '', field = assigned, category = '4', subtype = 'CR
  vm.runInNewContext(source, { jQuery: $, window: { CRMMTrimAdmin: config, wp }, wp, document });
  return { values, requests, config, edits, change(key, value) { values[key] = value; handlers[key](); } };
 }
+
+test('the diagonal follows the eligible category and subtype and disables hidden input', () => {
+ const e = editor({ diagonal: true, category: '1', subtype: 'CM' });
+ for (const subtype of ['CM', 'BD', 'CV', 'NM', '']) {
+  const hidden = !['CM', 'BD', 'CV'].includes(subtype);
+  e.change('subtype', subtype);
+  assert.equal(e.values.hidden, hidden);
+  assert.equal(e.values.disabled, hidden);
+ }
+ e.change('subtype', 'CM');
+ e.change('category', '4');
+ assert.equal(e.values.hidden, true);
+ assert.equal(e.values.disabled, true);
+});
 
 test('existing registry assignment wins over a stale field/title without requesting a preview', () => {
  const e = editor({ assigned: '4-CR-1009', field: '4-CR-1015', title: '4-CR-1015' });
