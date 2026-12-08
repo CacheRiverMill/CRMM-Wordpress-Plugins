@@ -206,6 +206,7 @@ final class CRMM_Trim_Admin {
 				'assignedLabel' => __( 'Permanent part number:', 'crmm-trim-catalog' ),
 				'categoryCodes' => $category_codes,
 				'subtypes'      => $subtypes,
+				'diagonalSubtypes' => CRMM_Trim_Fields::CROWN_DIAGONAL_SUBTYPES,
 				'previewLabel'  => __( 'Expected next number (not reserved):', 'crmm-trim-catalog' ),
 			)
 		);

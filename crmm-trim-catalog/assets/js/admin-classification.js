@@ -58,6 +58,15 @@
 	}
 
 	function previewNumber() {
+		const diagonal = $( '.crmm-diagonal-for-unassigned' );
+		if ( diagonal.length ) {
+			const controls = fields();
+			const category = config.categoryCodes[ String( controls.category.val() || '' ) ];
+			const subtype = config.subtypes[ String( controls.subtype.val() || '' ) ];
+			const show = category === '1' && subtype?.category === '1' && config.diagonalSubtypes.includes( subtype.code );
+			diagonal.prop( 'hidden', ! show ).find( ':input' ).prop( 'disabled', ! show );
+		}
+
 		const revision = ++previewRevision;
 		if ( previewRequest ) {
 			previewRequest.abort();

@@ -3,6 +3,8 @@
 defined( 'ABSPATH' ) || exit;
 
 final class CRMM_Trim_Fields {
+	public const CROWN_DIAGONAL_SUBTYPES = array( 'BD', 'CM', 'CV' );
+	private const CROWN_DIAGONAL_KEY = 'field_crmm_crown_moulding_diagonal';
 	private static array $previous_verification_status = array();
 	private const INTERNAL_FIELD_KEYS = array(
 		'field_crmm_old_crmm_number',
@@ -12,6 +14,7 @@ final class CRMM_Trim_Fields {
 		'field_crmm_knife_storage_location',
 		'field_crmm_board_width',
 		'field_crmm_board_height',
+		self::CROWN_DIAGONAL_KEY,
 		'field_crmm_internal_note',
 		'field_crmm_verification_status',
 		'field_crmm_verified_by',
@@ -34,6 +37,9 @@ final class CRMM_Trim_Fields {
 		add_filter( 'acf/update_value/key=field_crmm_marketing_catalog', array( __CLASS__, 'protect_approval_value' ), 20, 3 );
 		add_filter( 'acf/prepare_field/key=field_crmm_verification_status', array( __CLASS__, 'protect_verification_field' ), 20 );
 		add_filter( 'acf/update_value/key=field_crmm_verification_status', array( __CLASS__, 'stamp_verification' ), 20, 3 );
+		add_filter( 'acf/prepare_field/key=' . self::CROWN_DIAGONAL_KEY, array( __CLASS__, 'prepare_crown_diagonal' ), 20 );
+		add_filter( 'acf/pre_update_value', array( __CLASS__, 'guard_crown_diagonal' ), 10, 4 );
+		add_action( 'acf/save_post', array( __CLASS__, 'save_crown_diagonal_after_classification' ), 9 );
 		add_action( 'acf/save_post', array( __CLASS__, 'reset_verification_after_material_change' ), 30 );
 
 		foreach ( self::INTERNAL_FIELD_KEYS as $field_key ) {
@@ -160,6 +166,10 @@ final class CRMM_Trim_Fields {
 					self::text_field( 'field_crmm_knife_storage_location', 'knife_storage_location', __( 'Knife Storage Location', 'crmm-trim-catalog' ) ),
 					self::number_field( 'field_crmm_board_width', 'board_width', __( 'Board Width', 'crmm-trim-catalog' ) ),
 					self::number_field( 'field_crmm_board_height', 'board_height', __( 'Board Height', 'crmm-trim-catalog' ) ),
+					array_replace(
+						self::number_field( self::CROWN_DIAGONAL_KEY, 'crown_moulding_diagonal', __( 'Crown Moulding Diagonal', 'crmm-trim-catalog' ) ),
+						array( 'min' => 0.0001 )
+					),
 					array(
 						'key'          => 'field_crmm_onshape_url',
 						'label'        => __( 'Onshape Document URL', 'crmm-trim-catalog' ),
@@ -235,6 +245,63 @@ final class CRMM_Trim_Fields {
 		}
 
 		return get_post_meta( (int) $post_id, (string) $field['name'], true );
+	}
+
+	public static function prepare_crown_diagonal( array|false $field ): array|false {
+		if ( ! $field ) {
+			return false;
+		}
+
+		$number = CRMM_Trim_Number_Registry::for_post( self::current_post_id() );
+		if ( '' !== $number ) {
+			return self::number_supports_crown_diagonal( $number ) ? $field : false;
+		}
+
+		$field['wrapper']['class'] = trim( ( $field['wrapper']['class'] ?? '' ) . ' crmm-diagonal-for-unassigned' );
+		return $field;
+	}
+
+	public static function guard_crown_diagonal( mixed $check, mixed $value, int|string $post_id, array $field ): mixed {
+		if ( self::CROWN_DIAGONAL_KEY !== $field['key'] || null !== $check ) {
+			return $check;
+		}
+
+		$post_id = (int) $post_id;
+		if ( CRMM_Trim_Post_Type::POST_TYPE !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( CRMM_Trim_Capabilities::VIEW_INTERNAL ) ) {
+			return false;
+		}
+		if ( '' !== $value && null !== $value && ( ! is_numeric( $value ) || ! is_finite( (float) $value ) || (float) $value < 0.0001 ) ) {
+			return false;
+		}
+
+		$number = CRMM_Trim_Number_Registry::for_post( $post_id );
+		if ( '' !== $number ) {
+			return self::number_supports_crown_diagonal( $number ) ? null : false;
+		}
+
+		$category_ids = wp_get_post_terms( $post_id, CRMM_Trim_Taxonomies::CATEGORY_TAXONOMY, array( 'fields' => 'ids' ) );
+		$subtype_ids  = wp_get_post_terms( $post_id, CRMM_Trim_Taxonomies::SUBTYPE_TAXONOMY, array( 'fields' => 'ids' ) );
+		if ( is_wp_error( $category_ids ) || is_wp_error( $subtype_ids ) || 1 !== count( $category_ids ) || 1 !== count( $subtype_ids ) ) {
+			return false;
+		}
+
+		return '1' === (string) get_term_meta( $category_ids[0], 'crmm_category_code', true )
+			&& CRMM_Trim_Taxonomies::subtype_matches_category( (int) $subtype_ids[0], '1' )
+			&& in_array( (string) get_term_meta( $subtype_ids[0], 'crmm_subtype_code', true ), self::CROWN_DIAGONAL_SUBTYPES, true )
+			? null : false;
+	}
+
+	public static function save_crown_diagonal_after_classification(): void {
+		if ( isset( $_POST['acf'][ self::CROWN_DIAGONAL_KEY ] ) ) {
+			$value = $_POST['acf'][ self::CROWN_DIAGONAL_KEY ];
+			unset( $_POST['acf'][ self::CROWN_DIAGONAL_KEY ] );
+			$_POST['acf'][ self::CROWN_DIAGONAL_KEY ] = $value;
+		}
+	}
+
+	private static function number_supports_crown_diagonal( string $number ): bool {
+		$parsed = CRMM_Trim_Number_Registry::parse( $number );
+		return ! is_wp_error( $parsed ) && '1' === $parsed['category'] && in_array( $parsed['subcategory'], self::CROWN_DIAGONAL_SUBTYPES, true );
 	}
 
 	public static function lock_numbered_classification( array $field ): array {
