@@ -145,7 +145,7 @@ run_case( 'public diagonal follows the catalog height only on eligible published
   $out = apply_filters( 'render_block_core/group', $height, $block );
   check( str_starts_with( $out, $height ), 'Height markup was changed' );
   check( ( $out !== $height ) === ( $index < 3 ), 'Wrong public visibility for ' . $number );
-  if ( $index < 3 ) check( str_contains( $out, '<strong>Diagonal:</strong> 4.625 in.' ), 'Wrong displayed value or unit' );
+  if ( $index < 3 ) check( str_contains( $out, '<strong>Diagonal:</strong> <span>4.625 in.</span>' ), 'Wrong displayed value or unit' );
  }
  $GLOBALS['meta'][309]['_crmm_part_number'] = '1-CM-1001';
  foreach ( array( '', '0', '-1', '1e999', 'bad' ) as $value ) {

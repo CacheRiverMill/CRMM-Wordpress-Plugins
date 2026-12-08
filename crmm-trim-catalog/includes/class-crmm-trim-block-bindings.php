@@ -71,9 +71,16 @@ final class CRMM_Trim_Block_Bindings {
 	public static function boot(): void {
 		add_action( 'init', array( __CLASS__, 'register_source' ), 30 );
 		add_action( 'init', array( __CLASS__, 'register_public_meta' ), 30 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_profile_styles' ) );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor_assets' ) );
 		add_filter( 'update_post_metadata', array( __CLASS__, 'preserve_unchanged_attachment_meta' ), 20, 5 );
 		add_filter( 'render_block_core/group', array( __CLASS__, 'render_public_crown_diagonal' ), 10, 2 );
+	}
+
+	public static function enqueue_profile_styles(): void {
+		if ( is_singular( CRMM_Trim_Post_Type::POST_TYPE ) ) {
+			wp_enqueue_style( 'crmm-trim-profile-details', plugins_url( 'assets/css/profile-details.css', CRMM_TRIM_CATALOG_FILE ), array(), CRMM_TRIM_CATALOG_VERSION );
+		}
 	}
 
 	public static function render_public_crown_diagonal( string $content, array $block ): string {
@@ -100,7 +107,7 @@ final class CRMM_Trim_Block_Bindings {
 
 			/* translators: %s: Crown moulding diagonal measurement in inches. */
 			$measurement = sprintf( __( '%s in.', 'crmm-trim-catalog' ), trim( (string) $diagonal ) );
-			return $content . '<p class="wp-block-paragraph crmm-trim-diagonal"><strong>' . esc_html__( 'Diagonal:', 'crmm-trim-catalog' ) . '</strong> ' . esc_html( $measurement ) . '</p>';
+			return $content . '<p class="wp-block-paragraph crmm-trim-diagonal"><strong>' . esc_html__( 'Diagonal:', 'crmm-trim-catalog' ) . '</strong> <span>' . esc_html( $measurement ) . '</span></p>';
 		}
 
 		return $content;
