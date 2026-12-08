@@ -299,7 +299,7 @@ final class CRMM_Trim_Fields {
 		}
 	}
 
-	private static function number_supports_crown_diagonal( string $number ): bool {
+	public static function number_supports_crown_diagonal( string $number ): bool {
 		$parsed = CRMM_Trim_Number_Registry::parse( $number );
 		return ! is_wp_error( $parsed ) && '1' === $parsed['category'] && in_array( $parsed['subcategory'], self::CROWN_DIAGONAL_SUBTYPES, true );
 	}

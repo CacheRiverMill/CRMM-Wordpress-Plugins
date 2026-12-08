@@ -73,6 +73,37 @@ final class CRMM_Trim_Block_Bindings {
 		add_action( 'init', array( __CLASS__, 'register_public_meta' ), 30 );
 		add_action( 'enqueue_block_editor_assets', array( __CLASS__, 'enqueue_editor_assets' ) );
 		add_filter( 'update_post_metadata', array( __CLASS__, 'preserve_unchanged_attachment_meta' ), 20, 5 );
+		add_filter( 'render_block_core/group', array( __CLASS__, 'render_public_crown_diagonal' ), 10, 2 );
+	}
+
+	public static function render_public_crown_diagonal( string $content, array $block ): string {
+		if ( ! is_singular( CRMM_Trim_Post_Type::POST_TYPE ) ) {
+			return $content;
+		}
+
+		// The profile template renders its catalog height in a dedicated group.
+		foreach ( $block['innerBlocks'] ?? array() as $child ) {
+			$binding = $child['attrs']['metadata']['bindings']['content'] ?? array();
+			if ( 'core/paragraph' !== ( $child['blockName'] ?? '' ) || self::SOURCE !== ( $binding['source'] ?? '' ) || 'catalog_height' !== ( $binding['args']['field'] ?? '' ) ) {
+				continue;
+			}
+
+			$post_id = get_queried_object_id();
+			if ( ! $post_id || 'publish' !== get_post_status( $post_id ) || ! CRMM_Trim_Fields::number_supports_crown_diagonal( CRMM_Trim_Number_Registry::for_post( $post_id ) ) ) {
+				return $content;
+			}
+
+			$diagonal = get_post_meta( $post_id, 'crown_moulding_diagonal', true );
+			if ( ! is_numeric( $diagonal ) || ! is_finite( (float) $diagonal ) || (float) $diagonal < 0.0001 ) {
+				return $content;
+			}
+
+			/* translators: %s: Crown moulding diagonal measurement in inches. */
+			$measurement = sprintf( __( '%s in.', 'crmm-trim-catalog' ), trim( (string) $diagonal ) );
+			return $content . '<p class="wp-block-paragraph crmm-trim-diagonal"><strong>' . esc_html__( 'Diagonal:', 'crmm-trim-catalog' ) . '</strong> ' . esc_html( $measurement ) . '</p>';
+		}
+
+		return $content;
 	}
 
 	/**
