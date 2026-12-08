@@ -305,6 +305,11 @@ final class CRMM_Trim_Profile_Editor {
 			<div class="crmm-profile-header">
 				<h1><?php echo esc_html( $heading ); ?></h1>
 				<span class="crmm-profile-status"><?php echo esc_html( 'auto-draft' === $status->name ? __( 'Draft', 'crmm-trim-catalog' ) : $status->label ); ?></span>
+				<?php if ( $live ) : ?>
+					<a class="button" href="<?php echo esc_url( get_permalink( $profile ) ); ?>" target="_blank" rel="noopener">
+						<?php esc_html_e( 'View published profile', 'crmm-trim-catalog' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'crmm-trim-catalog' ); ?></span>
+					</a>
+				<?php endif; ?>
 			</div>
 			<?php if ( ! $is_new ) : ?>
 				<p class="crmm-profile-record"><?php echo esc_html( $profile->post_title ); ?></p>
@@ -329,7 +334,6 @@ final class CRMM_Trim_Profile_Editor {
 							<button type="submit" class="button button-primary" name="crmm_intent" value="save"><?php echo esc_html( $save ); ?></button>
 							<?php if ( $live ) : ?>
 								<p><?php esc_html_e( 'Saving updates the live profile. Changes that fail the publishing checks return it to draft.', 'crmm-trim-catalog' ); ?></p>
-								<a href="<?php echo esc_url( get_permalink( $profile ) ); ?>"><?php esc_html_e( 'View live profile', 'crmm-trim-catalog' ); ?></a>
 								<?php if ( self::can_publish() ) : ?>
 									<button type="submit" class="button" name="crmm_intent" value="draft"><?php esc_html_e( 'Move to draft', 'crmm-trim-catalog' ); ?></button>
 								<?php endif; ?>
