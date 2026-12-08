@@ -33,6 +33,9 @@ function wp_is_post_revision( $id ) { return false; }
 function wp_is_post_autosave( $id ) { return false; }
 function get_post( $id ) { return $GLOBALS['posts'][ $id ] ?? null; }
 function get_post_type( $id ) { return get_post( $id )?->post_type; }
+function is_singular( $type ) { return ($GLOBALS['singular_type'] ?? '') === $type; }
+function get_queried_object_id() { return 309; }
+function get_post_status( $id ) { return $GLOBALS['public_status'] ?? 'publish'; }
 function get_post_meta( $id, $key, $single = true ) { return $GLOBALS['meta'][ $id ][ $key ] ?? ''; }
 function update_post_meta( $id, $key, $value ) { $GLOBALS['meta'][ $id ][ $key ] = $value; }
 function wp_update_post( $data ) { $GLOBALS['posts'][ $data['ID'] ]->post_title = $data['post_title']; }
@@ -71,9 +74,10 @@ class Test_DB {
  public function insert( $table, $values, $formats ) { $this->inserted[] = $values; return 1; }
 }
 $root = getenv( 'PLUGIN_ROOT' ) ?: __DIR__ . '/../crmm-trim-catalog';
-foreach ( array( 'post-type', 'capabilities', 'taxonomies', 'number-registry', 'audit', 'integrity', 'fields', 'admin', 'readiness', 'admin-list' ) as $name ) require $root . '/includes/class-crmm-trim-' . $name . '.php';
+foreach ( array( 'post-type', 'capabilities', 'taxonomies', 'number-registry', 'audit', 'integrity', 'fields', 'admin', 'readiness', 'admin-list', 'block-bindings' ) as $name ) require $root . '/includes/class-crmm-trim-' . $name . '.php';
 CRMM_Trim_Fields::boot();
 CRMM_Trim_Fields::register();
+CRMM_Trim_Block_Bindings::boot();
 // ACF checks required values at priority 5, then runs the keyed validation filters.
 add_action( 'acf/validate_save_post', function () {
  foreach ( $_POST['acf'] ?? array() as $key => $value ) {
@@ -127,6 +131,34 @@ run_case( 'a first save can store the diagonal after its eligible classification
  $_POST['acf'] = array( $key => '2.125', 'field_crmm_trim_category' => '1', 'field_crmm_trim_subtype' => '10' );
  CRMM_Trim_Fields::save_crown_diagonal_after_classification();
  check( array_key_last( $_POST['acf'] ) === $key && $_POST['acf'][ $key ] === '2.125', 'The diagonal could be written before the new classification' );
+} );
+
+run_case( 'public diagonal follows the catalog height only on eligible published profiles with a value', function () {
+ $block = array( 'innerBlocks' => array( array( 'blockName' => 'core/paragraph', 'attrs' => array(
+  'metadata' => array( 'bindings' => array( 'content' => array( 'source' => 'crmm-trim/catalog-field', 'args' => array( 'field' => 'catalog_height' ) ) ) ),
+ ) ) ) );
+ $height = '<div class="wp-block-group"><p>Height: 3.625 in.</p></div>';
+ $GLOBALS['singular_type'] = 'crmm_trim_profile';
+ $GLOBALS['meta'][309]['crown_moulding_diagonal'] = '4.625';
+ foreach ( array( '1-BD-1001', '1-CM-1001', '1-CV-1001', '1-NM-1001', '1-PR-1001', '4-CR-1001' ) as $index => $number ) {
+  $GLOBALS['meta'][309]['_crmm_part_number'] = $number;
+  $out = apply_filters( 'render_block_core/group', $height, $block );
+  check( str_starts_with( $out, $height ), 'Height markup was changed' );
+  check( ( $out !== $height ) === ( $index < 3 ), 'Wrong public visibility for ' . $number );
+  if ( $index < 3 ) check( str_contains( $out, '<strong>Diagonal:</strong> 4.625 in.' ), 'Wrong displayed value or unit' );
+ }
+ $GLOBALS['meta'][309]['_crmm_part_number'] = '1-CM-1001';
+ foreach ( array( '', '0', '-1', '1e999', 'bad' ) as $value ) {
+  $GLOBALS['meta'][309]['crown_moulding_diagonal'] = $value;
+  check( apply_filters( 'render_block_core/group', $height, $block ) === $height, 'Missing or invalid measurement emitted markup' );
+ }
+ $GLOBALS['meta'][309]['crown_moulding_diagonal'] = '4.625';
+ check( apply_filters( 'render_block_core/group', $height, array() ) === $height, 'Unrelated group was changed' );
+ $GLOBALS['public_status'] = 'draft';
+ check( apply_filters( 'render_block_core/group', $height, $block ) === $height, 'Draft data appeared in public details' );
+ $GLOBALS['public_status'] = 'publish';
+ $GLOBALS['singular_type'] = '';
+ check( apply_filters( 'render_block_core/group', $height, $block ) === $height, 'Non-profile page was changed' );
 } );
 
 run_case( 'locked controls remain disabled; raw field definitions remain required', function () {
